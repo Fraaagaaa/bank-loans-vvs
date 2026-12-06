@@ -41,3 +41,19 @@ active [N] proctype Client()
        fi;
     od
 }
+
+
+ltl cashSafety
+{
+    // [] significa siempre
+    [] (cash >= 0 && cash <= CAP)
+}
+
+ltl loanSafety
+{
+    [] (
+        (loan[0] >= 0 && loan[0] <= max[0]) &&
+        (loan[1] >= 0 && loan[1] <= max[1]) &&
+        (loan[2] >= 0 && loan[2] <= max[2])
+    )
+}
