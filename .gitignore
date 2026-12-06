@@ -1,0 +1,26 @@
+# SPIN generated verifier
+pan
+pan.exe
+pan.c
+pan.h
+pan.m
+pan.b
+pan.p
+pan.t
+
+# SPIN temporary files
+_spin_nvr.tmp
+_spin_pre.tmp
+*.trail
+
+# Compilation artifacts
+*.o
+*.out
+*.exe
+
+# VS Code
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
