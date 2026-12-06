@@ -15,10 +15,21 @@ inline requestLoan()
 
     atomic
     {
-        cash >= request -> cash = cash - request;
+        // Espera a que haya dinero suficiente para prestar
+        // El resto de procesos pueden seguir ejecutándose mientras tanto
+        cash >= request ->
+        cash = cash - request;
         loan[_pid] = loan[_pid] + request;
+
+        checkCapital();
+
         payment: printf("C%d got the money %d.   %d:[%d,%d,%d]\n", _pid, request, cash, loan[0], loan[1], loan[2]);
     }
+}
+
+inline checkCapital()
+{
+    assert(cash + loan[0] + loan[1] + loan[2] == CAP);
 }
 
 active [N] proctype Client()
