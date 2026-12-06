@@ -1,11 +1,32 @@
+// Miguel Fraga Pico
+// Jorge Mera Hermida
 #define N 3
 #define CAP 10
 short max[N] = {2,4,3};     // Maximum money needed by each client
 short loan[N] = 0;          // Current amount lent to each client
 short cash = CAP;           // Money in the bank (initially, the capital CAP)
 
+inline requestLoan()
+{
+    short request;
+    select(request : 1 .. (max[_pid] - loan[_pid]));
+
+    req: printf("C%d requests %d.   %d:[%d,%d,%d]\n", _pid, request, cash, loan[0], loan[1], loan[2]);
+
+    atomic
+    {
+        cash >= request -> cash = cash - request;
+        loan[_pid] = loan[_pid] + request;
+        payment: printf("C%d got the money %d.   %d:[%d,%d,%d]\n", _pid, request, cash, loan[0], loan[1], loan[2]);
+    }
+}
+
 active [N] proctype Client()
 {
-    // ask for loan
-    // pay loan
+    do
+    :: if
+       :: loan[_pid] < max[_pid] -> requestLoan();
+       :: else -> printf("C%d has reached its maximum loan.\n", _pid);
+       fi;
+    od
 }
