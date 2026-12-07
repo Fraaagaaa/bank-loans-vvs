@@ -24,3 +24,6 @@ _spin_pre.tmp
 # Operating system
 .DS_Store
 Thumbs.db
+
+apuntes.md
+*.txt
