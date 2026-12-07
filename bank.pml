@@ -32,16 +32,31 @@ inline checkCapital()
     assert(cash + loan[0] + loan[1] + loan[2] == CAP);
 }
 
-active [N] proctype Client()
+
+inline returnLoan()
 {
-    do
-    :: if
-       :: loan[_pid] < max[_pid] -> requestLoan();
-       :: else -> printf("C%d has reached its maximum loan.\n", _pid);
-       fi;
-    od
+    short amount;
+
+    atomic
+    {
+        amount = loan[_pid];
+        cash = cash + amount;
+        loan[_pid] = 0;
+
+        checkCapital();
+
+        printf("C%d returns its loan %d.   %d:[%d,%d,%d]\n", _pid, amount, cash, loan[0], loan[1], loan[2]);
+    }
 }
 
+active [N] proctype Client()
+{
+    // Spin escoge arbitrariamente entre las opciones disponibles
+    do
+    :: loan[_pid] < max[_pid] -> requestLoan();
+    :: loan[_pid] > 0         -> returnLoan();
+    od
+}
 
 ltl cashSafety
 {
