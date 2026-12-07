@@ -72,3 +72,18 @@ ltl loanSafety
         (loan[2] >= 0 && loan[2] <= max[2])
     )
 }
+
+ltl client0RequestEventuallyPaid
+{
+    [] (Client[0]@req -> <> Client[0]@payment)
+}
+
+ltl client1RequestEventuallyPaid
+{
+    [] (Client[1]@req -> <> Client[1]@payment)
+}
+
+ltl client2RequestEventuallyPaid
+{
+    [] (Client[2]@req -> <> Client[2]@payment)
+}
