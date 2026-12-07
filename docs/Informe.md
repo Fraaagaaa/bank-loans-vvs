@@ -49,3 +49,46 @@ Los resultados muestran que el mayor capital para el que existe un interbloqueo 
 ### 3.3. Análisis de la traza del interbloqueo
 
 Al reproducir la traza generada por SPIN para `CAP = 6`, se observa que, tras 1183 pasos de ejecución, el sistema alcanza el estado `cash = 0` y `loan = [1, 3, 2]`, en el que los tres clientes solicitan una unidad monetaria adicional. Sin embargo, el banco no dispone de efectivo suficiente para satisfacer ninguna de las solicitudes, por lo que los tres procesos permanecen bloqueados en la condición `cash >= request`, sin posibilidad de devolver sus préstamos al haber iniciado una nueva solicitud. Por tanto, ninguna transición puede ejecutarse, produciéndose un interbloqueo global que SPIN detecta como un estado final inválido.
+
+## 4. Verificación de seguridad
+
+Para verificar las propiedades de seguridad del sistema se establece `CAP = 7`, correspondiente al menor capital que garantiza la ausencia de interbloqueos.
+
+### 4.1. Límites del efectivo disponible
+
+Se define la propiedad LTL `cashSafety` para comprobar que el efectivo disponible en el banco se mantiene siempre entre cero y el capital inicial.
+
+```c
+ltl cashSafety
+{
+    [] (cash >= 0 && cash <= CAP)
+}
+```
+
+### 4.2. Límites de los préstamos
+
+Se define la propiedad LTL `loanSafety` para comprobar que el préstamo de cada cliente es siempre no negativo y no supera su límite máximo.
+
+```c
+ltl loanSafety
+{
+    [] (
+        (loan[0] >= 0 && loan[0] <= max[0]) &&
+        (loan[1] >= 0 && loan[1] <= max[1]) &&
+        (loan[2] >= 0 && loan[2] <= max[2])
+    )
+}
+```
+
+### 4.3. Conservación del capital
+
+Mediante la función `checkCapital()` se comprueba, utilizando una aserción después de cada transferencia, que la suma del efectivo disponible y los préstamos concedidos coincide con el capital inicial.
+
+```c
+inline checkCapital()
+{
+    assert(cash + loan[0] + loan[1] + loan[2] == CAP);
+}
+```
+
+Esta propiedad ya ha sido verificada satisfactoriamente durante los experimentos del apartado anterior para `CAP = 7`, al no detectarse ninguna violación de las aserciones.
