@@ -48,6 +48,12 @@ Los resultados muestran que el mayor capital para el que existe un interbloqueo 
 
 ### 3.3. Análisis de la traza del interbloqueo
 
+Para analizar el contraejemplo detectado por SPIN, se reproduce la traza almacenada en `bank.pml.trail` mediante el siguiente comando:
+
+```bash
+spin -DCAP=6 -t bank.pml > deadlock_trace.txt
+```
+
 Al reproducir la traza generada por SPIN para `CAP = 6`, se observa que, tras 1183 pasos de ejecución, el sistema alcanza el estado `cash = 0` y `loan = [1, 3, 2]`, en el que los tres clientes solicitan una unidad monetaria adicional. Sin embargo, el banco no dispone de efectivo suficiente para satisfacer ninguna de las solicitudes, por lo que los tres procesos permanecen bloqueados en la condición `cash >= request`, sin posibilidad de devolver sus préstamos al haber iniciado una nueva solicitud. Por tanto, ninguna transición puede ejecutarse, produciéndose un interbloqueo global que SPIN detecta como un estado final inválido.
 
 ## 4. Verificación de seguridad
@@ -92,3 +98,103 @@ inline checkCapital()
 ```
 
 Esta propiedad ya ha sido verificada satisfactoriamente durante los experimentos del apartado anterior para `CAP = 7`, al no detectarse ninguna violación de las aserciones.
+
+### 4.4. Resultados de la verificación
+
+Se han verificado las propiedades LTL `cashSafety` y `loanSafety` para `CAP = 7`, estableciendo una profundidad máxima de búsqueda de 5.000.000.
+
+$$
+\begin{array}{|l|r|r|r|c|}
+\hline
+\textbf{Propiedad} & \textbf{Estados} & \textbf{Transiciones} &
+\textbf{Profundidad} & \textbf{Errores} \\
+\hline
+cashSafety & 4.538.972 & 11.824.626 & 1.932.541 & 0 \\
+loanSafety & 4.538.972 & 11.824.626 & 1.932.541 & 0 \\
+\hline
+\end{array}
+$$
+
+En ambos casos, SPIN completa la exploración del espacio de estados sin detectar errores. Estos resultados, junto con la verificación de las aserciones realizada en el apartado anterior, permiten garantizar que el sistema satisface las tres propiedades de seguridad para `CAP = 7`.
+
+
+## 5. Verificación de vivacidad
+
+### 5.1. Ausencia de inanición
+
+Para comprobar la ausencia de inanición se definen tres propiedades LTL que verifican que toda solicitud de préstamo acaba siendo atendida.
+
+```c
+ltl client0RequestEventuallyPaid
+{
+    [] (Client[0]@req -> <> Client[0]@payment)
+}
+
+ltl client1RequestEventuallyPaid
+{
+    [] (Client[1]@req -> <> Client[1]@payment)
+}
+
+ltl client2RequestEventuallyPaid
+{
+    [] (Client[2]@req -> <> Client[2]@payment)
+}
+```
+
+### 5.2. Resultados de la verificación
+
+Se han verificado las tres propiedades LTL para `CAP = 7`, estableciendo una profundidad máxima de búsqueda de 5.000.000 y sin aplicar restricciones de equidad.
+```bash
+spin -DCAP=7 -a bank.pml
+gcc -o pan pan.c
+
+./pan -a -N client0RequestEventuallyPaid -m5000000
+mv bank.pml.trail client0.trail
+./pan -a -N client1RequestEventuallyPaid -m5000000
+mv bank.pml.trail client1.trail
+./pan -a -N client2RequestEventuallyPaid -m5000000
+mv bank.pml.trail client2.trail
+```
+
+Al aparecer `acceptance cycle` y `errors: 1`, SPIN ha encontrado un contraejemplo que demuestra que la propiedad de vivacidad no se cumple.
+
+$$
+\begin{array}{|c|r|r|r|c|}
+\hline
+\textbf{Cliente} & \textbf{Estados} & \textbf{Transiciones} &
+\textbf{Profundidad} & \textbf{Errores} \\
+\hline
+C_0 & 1.630 & 1.767 & 3.568 & 1 \\
+C_1 & 86    & 90    & 186   & 1 \\
+C_2 & 100   & 100   & 122   & 1 \\
+\hline
+\end{array}
+$$
+
+SPIN detecta un ciclo de aceptación para cada una de las propiedades, demostrando que el sistema no garantiza la ausencia de inanición. Por tanto, aunque el sistema está libre de interbloqueos para `CAP = 7`, existen ejecuciones en las que un cliente puede permanecer indefinidamente sin recibir el préstamo solicitado.
+
+### 5.3. Análisis de contraejemplos
+
+Tras verificar cada propiedad LTL, se almacena el archivo `.trail` generado por SPIN de forma independiente para cada cliente. Posteriormente, se reproducen las trazas mediante los siguientes comandos:
+
+```bash
+spin -DCAP=7 -t -k client0.trail bank.pml > client0_trace.txt
+spin -DCAP=7 -t -k client1.trail bank.pml > client1_trace.txt
+spin -DCAP=7 -t -k client2.trail bank.pml > client2_trace.txt
+```
+
+Al analizar las trazas, se identifica el comienzo de los ciclos de aceptación mediante el mensaje `START OF CYCLE`. Se observa que estos ciclos se producen cuando un cliente monopoliza la ejecución, solicitando y devolviendo préstamos indefinidamente, mientras otro cliente no alcanza la etiqueta `payment`.
+
+En los contraejemplos de los clientes 0 y 1, es el cliente 2 quien monopoliza la ejecución, mientras que en el contraejemplo del cliente 2 es el cliente 1.
+
+Estas situaciones se producen debido a la ausencia de garantías de equidad en la planificación de los procesos. Por tanto, aunque el sistema continúa ejecutándose y conserva sus propiedades de seguridad, no garantiza que todas las solicitudes sean atendidas.
+
+## 6. Conclusiones
+
+Mediante SPIN se ha comprobado que el mayor capital inicial para el que puede producirse un interbloqueo es `CAP = 6`.
+
+Para `CAP = 7`, el sistema satisface las tres propiedades de seguridad: los límites del efectivo disponible, los límites de los préstamos y la conservación del capital.
+
+Sin embargo, las propiedades de vivacidad no se satisfacen, ya que existen ejecuciones en las que un cliente puede sufrir inanición.
+
+Por tanto, se concluye que la ausencia de interbloqueos no implica necesariamente la ausencia de inanición.

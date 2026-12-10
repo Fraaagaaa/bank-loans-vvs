@@ -1,7 +1,7 @@
 // Miguel Fraga Pico
 // Jorge Mera Hermida
 #define N 3
-#ifndef CAP
+#ifndef CAP // Usar -DCAP=x para asignar el capital a x
 #define CAP 10
 #endif
 short max[N] = {2,4,3};     // Maximum money needed by each client
